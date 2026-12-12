@@ -99,8 +99,11 @@ def compute_fixed_point(T, v, error_tol=1e-3, max_iter=50, verbose=2,
     T : callable
         A callable object (e.g., function) that acts on v
     v : object
-        An object such that T(v) is defined; modified in place if
-        `method='iteration'` and `v` is an array
+        An object such that T(v) is defined. With `method='iteration'`,
+        an ndarray is updated in place while the dtype of each iterate can
+        be cast to its dtype with NumPy's 'same_kind' rule. If an iterate
+        needs a different kind of dtype (e.g., a float iterate from an
+        integer array), iteration continues in a new array.
     error_tol : scalar(float), optional(default=1e-3)
         Error tolerance
     max_iter : scalar(int), optional(default=50)
@@ -159,6 +162,14 @@ def compute_fixed_point(T, v, error_tol=1e-3, max_iter=50, verbose=2,
         new_v = T(v, *args, **kwargs)
         iterate += 1
         error = np.max(np.abs(new_v - v))
+
+        if isinstance(v, np.ndarray):
+            dtype = np.asarray(new_v).dtype
+            if (dtype != v.dtype and
+                    not np.can_cast(dtype, v.dtype, casting='same_kind')):
+                # Do not truncate an iterate into an integral input array
+                # (or discard the imaginary part of a complex iterate).
+                v = np.empty_like(v, dtype=dtype)
 
         try:
             v[:] = new_v
