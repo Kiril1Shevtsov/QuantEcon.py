@@ -102,6 +102,7 @@ class IVP(integrate.ode):
         traj : array_like (float)
             Solution trajectory providing the data points for constructing the
             B-spline representation.
+            The time column may be strictly increasing or decreasing.
         ti : array_like (float)
             Array of values for the independent variable at which to
             interpolate the value of the B-spline.
@@ -199,6 +200,7 @@ class IVP(integrate.ode):
         traj : array_like (float)
             Solution trajectory providing the data points for constructing the
             B-spline representation.
+            The time column may be strictly increasing or decreasing.
         ti : array_like (float)
             Array of values for the independent variable at which to
             interpolate the value of the B-spline.
@@ -219,8 +221,12 @@ class IVP(integrate.ode):
             The interpolated trajectory.
 
         """
-        # array of parameter values
+        # FITPACK needs increasing times. Reverse the whole trajectory, not
+        # the time coordinate, so derivatives remain with respect to time.
         u = traj[:, 0]
+        if u.size > 1 and u[0] > u[-1]:
+            traj = traj[::-1]
+            u = u[::-1]
 
         # build list of input arrays
         n = traj.shape[1]
